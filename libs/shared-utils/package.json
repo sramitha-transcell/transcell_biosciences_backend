@@ -1,0 +1,15 @@
+{
+  "name": "@transcell-backend/shared-utils",
+  "version": "0.0.1",
+  "private": true,
+  "type": "commonjs",
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    "./package.json": "./package.json",
+    ".": "./index.js"
+  },
+  "dependencies": {
+    "tslib": "^2.3.0"
+  }
+}

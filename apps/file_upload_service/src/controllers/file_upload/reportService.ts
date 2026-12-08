@@ -66,6 +66,7 @@ interface LeadData {
     delivery_hospital_name?: string;
     time_of_delivery?: string;
     sample_received_date?: string;
+    payment_package?: string;
 }
 
 class ReportService {

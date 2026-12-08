@@ -94,6 +94,7 @@ class FileUploadService {
                 delivery_hospital_name: (lead as any).delivery_hospital_name,
                 time_of_delivery: (lead as any).time_of_delivery,
                 sample_received_date: (lead as any).sample_received_date,
+                payment_package: (lead as any).payment_package,
             };
 
             const reportData = {

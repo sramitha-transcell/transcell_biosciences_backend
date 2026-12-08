@@ -2810,20 +2810,44 @@ export class PuppeteerPDFGenerator {
         const scellcareReportUri = toDataUri('scellcare_report.png');
 
         const safe = (v: any) => (v === null || typeof v === 'undefined' ? 'N/A' : String(v));
-        const formatDate = (dateStr: string, format: 'slash' | 'dash' = 'slash') => {
+        const formatSentenceCase = (v: any) => {
+            if (v === null || typeof v === 'undefined' || String(v).trim() === '') return 'N/A';
+            return String(v)
+                .trim()
+                .toLowerCase()
+                .replace(/\b\w/g, (ch) => ch.toUpperCase());
+        };
+        const formatPackageName = (pkg: any, fallbackPlan?: any) => {
+            const raw = pkg || fallbackPlan;
+            if (!raw) return 'N/A';
+            const key = String(raw).trim().toLowerCase();
+            const packageNames: Record<string, string> = {
+                emerald: 'Emerald',
+                sapphire: 'Sapphire',
+                diamond: 'Diamond',
+            };
+            return packageNames[key] || formatSentenceCase(raw);
+        };
+        const formatDate = (dateStr: string) => {
             if (!dateStr) return 'N/A';
             try {
                 const date = new Date(dateStr);
+                if (isNaN(date.getTime())) return dateStr;
                 const day = String(date.getDate()).padStart(2, '0');
                 const month = String(date.getMonth() + 1).padStart(2, '0');
                 const year = date.getFullYear();
-                if (format === 'dash') {
-                    return `${day}-${month}-${year}`;
-                }
                 return `${day}/${month}/${year}`;
             } catch {
                 return dateStr;
             }
+        };
+        const formatDateOrText = (val: any, fallback = 'Life Time Of The Baby') => {
+            if (val === null || typeof val === 'undefined' || String(val).trim() === '') return fallback;
+            const str = String(val).trim();
+            if (/^\d{4}-\d{2}-\d{2}/.test(str)) {
+                return formatDate(str);
+            }
+            return str;
         };
 
         const formatTestResult = (value: string) => {
@@ -3309,15 +3333,15 @@ export class PuppeteerPDFGenerator {
             </div>
             
             <table class="info-table">
-                <tr><td class="label">Mother Name</td><td class="value"><strong>${safe(leadData.mother_name)}</strong></td></tr>
-                <tr><td class="label">Father Name</td><td class="value"><strong>${safe(leadData.father_name)}</strong></td></tr>
-                <tr><td class="label">Date of Delivery</td><td class="value">${formatDate(sample.date_of_delivery || '', 'slash')}</td></tr>
+                <tr><td class="label">Mother Name</td><td class="value">${formatSentenceCase(leadData.mother_name)}</td></tr>
+                <tr><td class="label">Father Name</td><td class="value">${formatSentenceCase(leadData.father_name)}</td></tr>
+                <tr><td class="label">Date of Delivery</td><td class="value">${formatDate(sample.date_of_delivery || '')}</td></tr>
                 <tr><td class="label">Client Unique ID</td><td class="value">${safe(leadData.client_unique_id)}</td></tr>
-                <tr><td class="label">Sample Processed Date</td><td class="value">${formatDate(reportData.sample_processed_date || '', 'slash')}</td></tr>
+                <tr><td class="label">Sample Processed Date</td><td class="value">${formatDate(reportData.sample_processed_date || '')}</td></tr>
                 <tr><td class="label">CD34+ Cell Count / µL</td><td class="value">${safe(tech.cd34_cell_count)}</td></tr>
                 <tr><td class="label">Viability of CD34+ Cells</td><td class="value">${safe(tech.cd34_viability)}%</td></tr>
-                <tr><td class="label">Cryopreservation Date</td><td class="value">${formatDate(tech.cryopreservation_date || '', 'slash')}</td></tr>
-                <tr><td class="label">Cryopreservation Expiry Date</td><td class="value">${safe(tech.cryopreservation_expiry || 'Life Time Of The Baby')}</td></tr>
+                <tr><td class="label">Cryopreservation Date</td><td class="value">${formatDate(tech.cryopreservation_date || '')}</td></tr>
+                <tr><td class="label">Cryopreservation Expiry Date</td><td class="value">${formatDateOrText(tech.cryopreservation_expiry)}</td></tr>
             </table>
         </div>
         
@@ -3335,9 +3359,9 @@ export class PuppeteerPDFGenerator {
             <div class="page2-subtitle">Maternal & Cord Blood Screening</div>
             
             <table class="patient-info-table">
-                <tr><td class="patient-info-label">MOTHER NAME</td><td class="patient-info-value"><strong>${safe(leadData.mother_name)}</strong></td></tr>
+                <tr><td class="patient-info-label">MOTHER NAME</td><td class="patient-info-value">${formatSentenceCase(leadData.mother_name)}</td></tr>
                 <tr><td class="patient-info-label">UNIQUE ID</td><td class="patient-info-value">${safe(leadData.client_unique_id)}</td></tr>
-                <tr><td class="patient-info-label">TEST date</td><td class="patient-info-value">${formatDate(reportData.sample_processed_date || '', 'dash')}</td></tr>
+                <tr><td class="patient-info-label">TEST date</td><td class="patient-info-value">${formatDate(reportData.sample_processed_date || '')}</td></tr>
             </table>
             
             <div class="section-title">Maternal Blood Screening</div>
@@ -3389,28 +3413,28 @@ export class PuppeteerPDFGenerator {
             <div class="page3-title">Sample Accountability</div>
             
             <table class="page3-patient-table">
-                <tr><td class="page3-patient-label">MOTHER NAME</td><td class="page3-patient-value"><strong>${safe(leadData.mother_name)}</strong></td></tr>
+                <tr><td class="page3-patient-label">MOTHER NAME</td><td class="page3-patient-value">${formatSentenceCase(leadData.mother_name)}</td></tr>
                 <tr><td class="page3-patient-label">UNIQUE ID</td><td class="page3-patient-value">${safe(leadData.client_unique_id)}</td></tr>
             </table>
             
             <table class="info-table">
-                <tr><td class="label">Delivery Hospital Name</td><td class="value"><strong>${safe(sample.hospital_name || leadData.delivery_hospital_name)}</strong></td></tr>
-                <tr><td class="label">Date of Delivery</td><td class="value">${formatDate(sample.date_of_delivery || '', 'slash')}</td></tr>
+                <tr><td class="label">Delivery Hospital Name</td><td class="value">${safe(sample.hospital_name || leadData.delivery_hospital_name)}</td></tr>
+                <tr><td class="label">Date of Delivery</td><td class="value">${formatDate(sample.date_of_delivery || '')}</td></tr>
                 <tr><td class="label">Time of Delivery</td><td class="value">${safe(sample.time_of_delivery || leadData.time_of_delivery)}</td></tr>
-                <tr><td class="label">Sample Received Date</td><td class="value">${formatDate(reportData.sample_received_date || '', 'slash')}</td></tr>
-                <tr><td class="label">Sample Processed Date</td><td class="value">${formatDate(reportData.sample_processed_date || '', 'slash')}</td></tr>
+                <tr><td class="label">Sample Received Date</td><td class="value">${formatDate(reportData.sample_received_date || '')}</td></tr>
+                <tr><td class="label">Sample Processed Date</td><td class="value">${formatDate(reportData.sample_processed_date || '')}</td></tr>
                 <tr><td class="label">Collected Cord Blood Volume</td><td class="value">${safe(tech.collected_volume)}ML</td></tr>
                 <tr><td class="label">Final Storage Product Volume including Cryoprotectant</td><td class="value">${safe(tech.final_storage_volume)} ML</td></tr>
-                <tr><td class="label">Product Storage Plan</td><td class="value">${safe(tech.storage_plan)}</td></tr>
+                <tr><td class="label">Product Storage Plan</td><td class="value">${formatPackageName(leadData.payment_package, tech.storage_plan)}</td></tr>
                 <tr><td class="label">Total Cell Count in Product / µL</td><td class="value">${safe(tech.total_cell_count)}</td></tr>
                 <tr><td class="label">Absolute CD 34+ Cell Count in Product / µL</td><td class="value">${safe(tech.cd34_cell_count)}</td></tr>
                 <tr><td class="label">CD 34+ Cell Viability in Product</td><td class="value">${safe(tech.cd34_viability)}%</td></tr>
-                <tr><td class="label">Product Cryopreservation Date</td><td class="value">${formatDate(tech.cryopreservation_date || '', 'slash')}</td></tr>
+                <tr><td class="label">Product Cryopreservation Date</td><td class="value">${formatDate(tech.cryopreservation_date || '')}</td></tr>
                 <tr><td class="label">Product Cryopreservation Tank No.</td><td class="value">${safe(tech.storage_tank_no)}</td></tr>
                 <tr><td class="label">Product Cryopreservation Quadrant No.</td><td class="value">${safe(tech.storage_quadrant_no)}</td></tr>
                 <tr><td class="label">Product Cryopreservation Frame No.</td><td class="value">${safe(tech.storage_frame_no)}</td></tr>
                 <tr><td class="label">Product Cryopreservation Slot No.</td><td class="value">${safe(tech.storage_slot_no)}</td></tr>
-                <tr><td class="label">Product Cryopreservation Ending Date</td><td class="value">${safe(tech.cryopreservation_expiry || 'Life Time Of The Baby')}</td></tr>
+                <tr><td class="label">Product Cryopreservation Renewal Date</td><td class="value">${formatDateOrText(tech.cryopreservation_expiry)}</td></tr>
             </table>
         </div>
         

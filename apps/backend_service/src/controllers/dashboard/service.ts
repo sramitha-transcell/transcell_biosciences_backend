@@ -17,9 +17,9 @@ class LookupCodeService {
                 "Sales Engagement",
                 "Package Approval",
                 "Payment",
-                "Documents",
                 "Paramedic Assignment",
                 "Sample Collection",
+                "Documents",
                 "Technical Processing",
                 "Generated PDF"
             ];

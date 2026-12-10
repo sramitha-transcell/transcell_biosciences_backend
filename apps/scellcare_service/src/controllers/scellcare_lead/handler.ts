@@ -176,13 +176,18 @@ class Handler {
 
     async clientUpdate(req: any, res: any, next: any) {
         try {
-            let { body, params } = req
-            // let { params } = req
+            let { body, params, headers } = req
+            let decoded: any = null;
+            let decoded_role: any = undefined;
+            if (headers?.authorization) {
+                decoded = await jsonWebToken.verify((headers.authorization).split(" ")[1]);
+                decoded_role = (typeof decoded?.role === 'string') ? decoded.role : decoded?.role?.code;
+            }
             let query = {
                 "id": params?.id
             }
 
-            let resp = await newService.clientUpdate(query, body)
+            let resp = await newService.clientUpdate(query, body, decoded?.ID, decoded_role)
             if (resp) {
                 return res.status(200).json(apiResponse.SUCCESS_RESP(resp, "ScellcareLead Updated Successfully"))
             } else {

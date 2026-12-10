@@ -247,9 +247,104 @@ class ScellcareLeadService {
         }
     }
 
-    async clientUpdate(query: any, data: any) {
+    private async upsertLeadPayout(
+        payment_stage: string,
+        payoutPayload: Record<string, any>,
+        payoutLeadUniqueId?: string,
+        payoutClientUniqueId?: string,
+        token_user_id?: any,
+        token_user_role?: any
+    ) {
+        const leadIdentifierOr: any[] = [];
+        if (payoutLeadUniqueId) leadIdentifierOr.push({ user_unique_id: payoutLeadUniqueId });
+        if (payoutClientUniqueId) leadIdentifierOr.push({ client_unique_id: payoutClientUniqueId });
+
+        const existingPayout: any = leadIdentifierOr.length > 0
+            ? await getOne(Payout, {
+                category: 'SCELLCARE',
+                payment_stage,
+                $or: leadIdentifierOr,
+            })
+            : null;
+
+        if (existingPayout) {
+            const payoutQuery = existingPayout.id != null
+                ? { id: existingPayout.id }
+                : { _id: existingPayout._id };
+            await updateDocument(Payout, payoutQuery, payoutPayload);
+        } else {
+            await createDocument(Payout, {
+                ...payoutPayload,
+                created_by_id: token_user_id,
+                created_by_role: token_user_role,
+            });
+        }
+    }
+
+    async clientUpdate(query: any, data: any, token_user_id?: any, token_user_role?: any) {
         try {
-            return await updateDocument(ScellcareLead, query, data);
+            const old_record: any = await getOne(ScellcareLead, query);
+            if (!old_record) {
+                return null;
+            }
+
+            const update_record: any = await updateDocument(ScellcareLead, query, data);
+            const resolvedLead = update_record || old_record;
+            const payoutLeadUniqueId = resolvedLead?.lead_unique_id || old_record?.lead_unique_id || data?.lead_unique_id;
+            const payoutClientUniqueId = resolvedLead?.client_unique_id || old_record?.client_unique_id || data?.client_unique_id;
+
+            const paymentStages = [
+                { details: resolvedLead?.initial_payment_details, stage: 'INITIAL_PAYMENT' },
+                { details: resolvedLead?.doctor_collection_charge_payment_details, stage: 'DOCTOR_COLLECTION_CHARGE' },
+            ];
+
+            for (const { details, stage } of paymentStages) {
+                if (details?.payment_amount && Number(details.payment_amount) > 0) {
+                    await this.upsertLeadPayout(
+                        stage,
+                        {
+                            payment_transaction_id: details?.payment_transaction_id || '-',
+                            payment_date: details?.payment_transaction_datetime,
+                            amount: Number(details.payment_amount) * 100,
+                            client_unique_id: payoutClientUniqueId,
+                            user_unique_id: payoutLeadUniqueId,
+                            payment_status: 'PAID',
+                            payment_type: details?.payment_mode,
+                            payment_receipt_link: details?.payment_receipt_link || '',
+                            payment_stage: stage,
+                            category: 'SCELLCARE',
+                        },
+                        payoutLeadUniqueId,
+                        payoutClientUniqueId,
+                        token_user_id,
+                        token_user_role
+                    );
+                }
+            }
+
+            const emiDetails = resolvedLead?.emi_payment_details;
+            if (emiDetails?.amount && Number(emiDetails.amount) > 0) {
+                await this.upsertLeadPayout(
+                    'EMI',
+                    {
+                        payment_transaction_id: emiDetails?.loan_id || '-',
+                        payment_date: emiDetails?.date,
+                        amount: Number(emiDetails.amount) * 100,
+                        client_unique_id: payoutClientUniqueId,
+                        user_unique_id: payoutLeadUniqueId,
+                        payment_status: 'PAID',
+                        payment_type: 'EMI',
+                        payment_stage: 'EMI',
+                        category: 'SCELLCARE',
+                    },
+                    payoutLeadUniqueId,
+                    payoutClientUniqueId,
+                    token_user_id,
+                    token_user_role
+                );
+            }
+
+            return update_record;
         } catch (err) {
             console.log("Error ====>>>", err);
             throw err

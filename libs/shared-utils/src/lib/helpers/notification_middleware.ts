@@ -1,4 +1,4 @@
-// import axios from "axios";
+import axios from "axios";
 
 //================================== for email sending =====================
 
@@ -41,12 +41,10 @@ async function sendEmailUsingMSG91(templateId: any,from_name: any,from_email: an
             'content-type': 'application/json'
         };
         console.log("email data == >",JSON.stringify(data))
-        console.log("email headers == >",JSON.stringify(headers))
-        console.log("email url == >",url)
-        // const response = await axios.post(url, data, { headers });
+        const response = await axios.post(url, data, { headers });
 
-        // console.log('Email sent successfully:', response.data);
-        // return response.data;
+        console.log('Email sent successfully:', response.data);
+        return response.data;
     } catch (error:any) {
         console.log("error-----------------", error);
         
@@ -101,9 +99,9 @@ async function sendSMSUsingMSG91(
         };
         console.log("SMS options == >", JSON.stringify(options));
 
-        // const response = await axios(options);
-        // console.log('SMS sent successfully:', response.data);
-        // return response.data;
+        const response = await axios(options);
+        console.log('SMS sent successfully:', response.data);
+        return response.data;
     } catch (error: any) {
         console.error('Error sending SMS:', error.response ? error.response.data : error.message);
         return error.response?.data;

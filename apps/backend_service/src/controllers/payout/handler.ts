@@ -10,6 +10,40 @@ import { getLookupCodeId } from "../../shared/utils/helpers/getlookupcodeid";
 
 const jsonWebToken = new JsonWebToken();
 
+function buildCreatedAtDateCondition(from_date?: any, to_date?: any) {
+    const dateFilter: any = {};
+    const stringFilter: any = {};
+
+    if (from_date !== undefined && from_date !== '') {
+        const fromDate = new Date(from_date);
+        if (!isNaN(fromDate.getTime())) {
+            fromDate.setUTCHours(0, 0, 0, 0);
+            dateFilter.$gte = fromDate;
+            stringFilter.$gte = fromDate.toISOString();
+        }
+    }
+
+    if (to_date !== undefined && to_date !== '') {
+        const toDate = new Date(to_date);
+        if (!isNaN(toDate.getTime())) {
+            toDate.setUTCHours(23, 59, 59, 999);
+            dateFilter.$lte = toDate;
+            stringFilter.$lte = toDate.toISOString();
+        }
+    }
+
+    if (dateFilter.$gte === undefined && dateFilter.$lte === undefined) {
+        return null;
+    }
+
+    return {
+        $or: [
+            { createdAt: dateFilter },
+            { createdAt: stringFilter }
+        ]
+    };
+}
+
 class Handler {
 
     async create(req: any, res: any, next: any) {
@@ -301,23 +335,9 @@ class Handler {
                 filterQuery.category = query?.category
             }
 
-            let date_filter: any = {}
-            if (!(typeof query?.from_date === 'undefined' || query?.from_date == "")) {
-                const fromDate = new Date(query?.from_date);
-                fromDate.setHours(0, 0, 0, 0);
-                date_filter["$gte"] = fromDate;
-            }
-
-            if (!(typeof query?.to_date === 'undefined' || query?.to_date == "")) {
-                const toDate = new Date(query?.to_date);
-                toDate.setHours(23, 59, 59, 999);
-                date_filter["$lte"] = toDate;
-            }
-
-            if (!(typeof date_filter["$gte"] === 'undefined')) {
-                and_conditions.push({ createdAt: date_filter })
-            } else if (!(typeof date_filter["$lte"] === 'undefined')) {
-                and_conditions.push({ createdAt: date_filter })
+            const dateCondition = buildCreatedAtDateCondition(query?.from_date, query?.to_date);
+            if (dateCondition) {
+                and_conditions.push(dateCondition);
             }
 
             let sort = { "createdAt": -1 }
@@ -442,23 +462,9 @@ class Handler {
                 filterQuery.category = query?.category
             }
 
-            let date_filter: any = {}
-            if (!(typeof query?.from_date === 'undefined' || query?.from_date == "")) {
-                const fromDate = new Date(query?.from_date);
-                fromDate.setHours(0, 0, 0, 0); // Set to the beginning of the day
-                date_filter["$gte"] = fromDate;
-            }
-
-            if (!(typeof query?.to_date === 'undefined' || query?.to_date == "")) {
-                const toDate = new Date(query?.to_date);
-                toDate.setHours(23, 59, 59, 999); // Set to the end of the day
-                date_filter["$lte"] = toDate;
-            }
-
-            if (!(typeof date_filter["$gte"] === 'undefined')) {
-                and_conditions.push({ createdAt: date_filter })
-            } else if (!(typeof date_filter["$lte"] === 'undefined')) {
-                and_conditions.push({ createdAt: date_filter })
+            const dateCondition = buildCreatedAtDateCondition(query?.from_date, query?.to_date);
+            if (dateCondition) {
+                and_conditions.push(dateCondition);
             }
 
             let sort = { "createdAt": -1 }
